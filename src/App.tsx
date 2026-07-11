@@ -19,6 +19,7 @@ import { Plus, Save, FolderOpen, Image, FileDown, Scissors } from "lucide-react"
 
 import type { Card, Tier, TierListState } from "./types";
 import { DEFAULT_TIERS } from "./types";
+import { parseProject, PROJECT_VERSION } from "./project";
 import TierRow from "./components/TierRow";
 import CardPool from "./components/CardPool";
 import CardItem from "./components/CardItem";
@@ -43,6 +44,8 @@ function App() {
   const [currentFilePath, setCurrentFilePath] = useState<string | null>(null);
   const [selectedCardIds, setSelectedCardIds] = useState<Set<string>>(new Set());
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const [status, setStatus] = useState<{ message: string; error: boolean } | null>(null);
+  const report = useCallback((message: string, error = false) => setStatus({ message, error }), []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -122,9 +125,9 @@ function App() {
         setPoolCardIds((prev) => [...prev, newCard.id]);
       }
     } catch (error) {
-      console.error("Failed to import images:", error);
+      report(`Import failed: ${String(error)}`, true);
     }
-  }, []);
+  }, [report]);
 
   /**
    * Handle sliced images from the slice modal
@@ -165,7 +168,7 @@ function App() {
         }
 
         const state: TierListState = {
-          version: 1,
+          version: PROJECT_VERSION,
           tiers,
           cards,
           poolCardIds,
@@ -180,11 +183,12 @@ function App() {
         });
 
         setCurrentFilePath(filePath);
+        report("Project saved");
       } catch (error) {
-        console.error("Failed to save tier list:", error);
+        report(`Save failed: ${String(error)}`, true);
       }
     },
-    [currentFilePath, tiers, cards, poolCardIds, listName]
+    [currentFilePath, tiers, cards, poolCardIds, listName, report]
   );
 
   /**
@@ -200,17 +204,18 @@ function App() {
       if (!selected || Array.isArray(selected)) return;
 
       const data: string = await invoke("load_tier_list", { path: selected });
-      const state: TierListState = JSON.parse(data);
+      const state = parseProject(data);
 
       setTiers(state.tiers);
       setCards(state.cards);
       setPoolCardIds(state.poolCardIds);
       setListName(state.name);
       setCurrentFilePath(selected);
+      report("Project opened");
     } catch (error) {
-      console.error("Failed to load tier list:", error);
+      report(`Open failed: ${String(error)}`, true);
     }
-  }, []);
+  }, [report]);
 
   /**
    * Handle exporting tier list as an image
@@ -229,10 +234,11 @@ function App() {
         tiers: tiers,
         cards: cards,
       });
+      report("PNG exported");
     } catch (error) {
-      console.error("Failed to export image:", error);
+      report(`Export failed: ${String(error)}`, true);
     }
-  }, [listName, tiers, cards]);
+  }, [listName, tiers, cards, report]);
 
   /**
    * Handle drag start
@@ -683,7 +689,7 @@ function App() {
         >
           {/* Tier Rows */}
           <div className="space-y-2 mb-4">
-            {tiers
+            {[...tiers]
               .sort((a, b) => a.order - b.order)
               .map((tier, index, sortedTiers) => (
                 <TierRow
@@ -727,6 +733,13 @@ function App() {
           </DragOverlay>
         </DndContext>
       </main>
+
+      {status && (
+        <div role={status.error ? "alert" : "status"} aria-live="polite" className={`fixed bottom-4 right-4 z-50 max-w-md rounded px-4 py-3 shadow-xl ${status.error ? "bg-red-800" : "bg-emerald-800"}`}>
+          <span>{status.message}</span>
+          <button aria-label="Dismiss notification" className="ml-3 underline" onClick={() => setStatus(null)}>Dismiss</button>
+        </div>
+      )}
 
       {/* Modals */}
       {editingCard && (

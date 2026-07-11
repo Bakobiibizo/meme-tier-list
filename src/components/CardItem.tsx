@@ -73,13 +73,15 @@ function CardItem({
       onClick={handleClick}
       onDoubleClick={handleDoubleClick}
       onContextMenu={handleContextMenu}
+      aria-label={`Card${card.text ? `: ${card.text}` : ""}. Drag to rank; press Enter to edit.`}
+      onKeyDown={(event) => { if (event.key === "Enter") onEdit(card.id); }}
       {...attributes}
       {...listeners}
     >
       {/* Base Image */}
       <img
         src={card.imageData}
-        alt="Card"
+        alt={card.text || "Tier-list card"}
         className="w-full h-full object-cover"
         draggable={false}
       />

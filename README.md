@@ -12,7 +12,7 @@ A desktop application for creating and managing meme tier lists with drag-and-dr
 - **Multi-Select**: Ctrl+Click to select multiple cards, right-click for context menu
 - **Custom Tiers**: Add custom tier levels with custom colors, reorder with up/down buttons
 - **Card Editor**: Double-click cards to add text overlays and draw on them
-- **Save/Load**: Persist your tier lists as `.tierlist` files
+- **Save/Load**: Persist your tier lists in the validated, versioned `.tierlist` JSON format
 - **Export**: Export your tier list as a PNG image
 
 ## Tech Stack
@@ -29,7 +29,7 @@ A desktop application for creating and managing meme tier lists with drag-and-dr
 
 - [Node.js](https://nodejs.org/) (v18+)
 - [Rust](https://rustup.rs/) (latest stable)
-- Windows 10/11
+- Windows 10/11, macOS, or Linux (with the [Tauri system dependencies](https://v2.tauri.app/start/prerequisites/))
 
 ### Setup
 
@@ -48,7 +48,21 @@ npm run tauri dev
 npm run tauri build
 ```
 
-The built executable will be in `src-tauri/target/release/`.
+Installers are written below `src-tauri/target/release/bundle/`. Tagged releases (`v1.2.3`) run cross-platform packaging and create a draft GitHub release.
+
+## Quality and safety
+
+```bash
+npm test
+npm run build
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+Projects and imported images are treated as untrusted input. The app validates project structure and version, rejects duplicate or missing card references, limits projects to 100 MiB, imported files to 50 MiB/40 megapixels, and slicing to 400 cards. Images remain embedded in the project, so a `.tierlist` file is portable.
+
+## Release signing
+
+The release workflow builds Windows, macOS universal, and Linux packages. Unsigned packages work for local/testing distribution. Production releases should configure the relevant platform credentials and Tauri updater key in GitHub Actions secrets; Apple notarization uses the `APPLE_*` secrets shown in the workflow. Keep signing keys out of the repository and publish the generated draft only after installing and smoke-testing each artifact.
 
 ## Usage
 

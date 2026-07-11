@@ -26,7 +26,6 @@ npm-debug.log*
 .env*.local
 
 # Tauri
-src-tauri/Cargo.lock
 
 # Test artifacts
 coverage/
